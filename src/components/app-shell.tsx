@@ -8,10 +8,12 @@ import {
   Compass,
   Home,
   Leaf,
+  LogOut,
   Sparkles,
   Soup,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { signOut } from "@/app/login/actions";
 
 const destinations: {
   href: string;
@@ -43,7 +45,10 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       aria-label={mobile ? "Mobile navigation" : "Main navigation"}
     >
       {destinations.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href;
+        const active =
+          href === "/"
+            ? pathname === href
+            : pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             className={`navigation-link${active ? " is-active" : ""}`}
@@ -61,6 +66,12 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+
+  if (pathname === "/login") {
+    return children;
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -75,13 +86,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <div className="sidebar-footer">
           <span className="family-avatar" aria-hidden="true">F</span>
           <span><strong>Family Table</strong><small>Our kitchen</small></span>
+          <form action={signOut}>
+            <button className="logout-button" type="submit" aria-label="Sign out">
+              <LogOut size={17} aria-hidden="true" />
+            </button>
+          </form>
         </div>
       </aside>
 
       <main className="main-panel">
         <header className="mobile-header">
           <Brand />
-          <span className="family-avatar" aria-label="Family profile">F</span>
+          <div className="mobile-account">
+            <span className="family-avatar" aria-label="Family profile">F</span>
+            <form action={signOut}>
+              <button className="logout-button" type="submit" aria-label="Sign out">
+                <LogOut size={17} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
         </header>
         <div className="page-content">{children}</div>
       </main>
