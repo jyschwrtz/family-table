@@ -31,28 +31,35 @@ function parseOptionalInteger(value: string, minimum: number) {
   return { value: parsedValue, error: null };
 }
 
-function parseIngredients(value: string): IngredientDraft[] | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return null;
-  }
-
-  if (!Array.isArray(parsed) || parsed.length > 100) {
+function parseIngredients(formData: FormData): IngredientDraft[] | null {
+  const names = formData.getAll("ingredientName");
+  const quantities = formData.getAll("ingredientQuantity");
+  const units = formData.getAll("ingredientUnit");
+  if (
+    names.length === 0 ||
+    names.length > 100 ||
+    names.length !== quantities.length ||
+    names.length !== units.length
+  ) {
     return null;
   }
 
   const ingredients: IngredientDraft[] = [];
-  for (const row of parsed) {
-    if (!row || typeof row !== "object") {
+  for (let index = 0; index < names.length; index++) {
+    const rawName = names[index];
+    const rawQuantity = quantities[index];
+    const rawUnit = units[index];
+    if (
+      typeof rawName !== "string" ||
+      typeof rawQuantity !== "string" ||
+      typeof rawUnit !== "string"
+    ) {
       return null;
     }
 
-    const item = row as Record<string, unknown>;
-    const name = typeof item.name === "string" ? item.name.trim() : "";
-    const quantity = typeof item.quantity === "string" ? item.quantity.trim() : "";
-    const unit = typeof item.unit === "string" ? item.unit.trim() : "";
+    const name = rawName.trim();
+    const quantity = rawQuantity.trim();
+    const unit = rawUnit.trim();
 
     if (!name && !quantity && !unit) {
       continue;
@@ -67,28 +74,19 @@ function parseIngredients(value: string): IngredientDraft[] | null {
   return ingredients;
 }
 
-function parseInstructions(value: string): string[] | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return null;
-  }
-
-  if (!Array.isArray(parsed) || parsed.length > 100) {
+function parseInstructions(formData: FormData): string[] | null {
+  const rows = formData.getAll("instruction");
+  if (rows.length === 0 || rows.length > 100) {
     return null;
   }
 
   const instructions: string[] = [];
-  for (const row of parsed) {
-    if (!row || typeof row !== "object") {
+  for (const row of rows) {
+    if (typeof row !== "string") {
       return null;
     }
 
-    const instruction =
-      typeof (row as Record<string, unknown>).instruction === "string"
-        ? (row as Record<string, string>).instruction.trim()
-        : "";
+    const instruction = row.trim();
 
     if (!instruction) {
       continue;
@@ -134,8 +132,8 @@ export async function saveRecipeAction(
   const mealType = getText(formData, "mealType");
   const sourceUrl = getText(formData, "sourceUrl");
   const recipeIdFromForm = getText(formData, "recipeId");
-  const ingredients = parseIngredients(getText(formData, "ingredients"));
-  const instructions = parseInstructions(getText(formData, "instructions"));
+  const ingredients = parseIngredients(formData);
+  const instructions = parseInstructions(formData);
   const prep = parseOptionalInteger(getText(formData, "prepMinutes"), 0);
   const cook = parseOptionalInteger(getText(formData, "cookMinutes"), 0);
   const servings = parseOptionalInteger(getText(formData, "servings"), 1);

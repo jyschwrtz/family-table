@@ -19,16 +19,16 @@ export default function RecipeForm({
   recipe?: RecipeDetails;
 }) {
   const [ingredients, setIngredients] = useState(
-    recipe?.ingredients.map((ingredient) => ({
+    recipe?.ingredients.length ? recipe.ingredients.map((ingredient) => ({
       name: ingredient.ingredient_name,
       quantity: ingredient.quantity ?? "",
       unit: ingredient.unit ?? "",
-    })) ?? [{ name: "", quantity: "", unit: "" }],
+    })) : [{ name: "", quantity: "", unit: "" }],
   );
   const [instructions, setInstructions] = useState(
-    recipe?.instructions.map(({ instruction }) => ({ instruction })) ?? [
-      { instruction: "" },
-    ],
+    recipe?.instructions.length
+      ? recipe.instructions.map(({ instruction }) => ({ instruction }))
+      : [{ instruction: "" }],
   );
   const [state, formAction, pending] = useActionState(saveRecipeAction, {});
 
@@ -140,7 +140,6 @@ export default function RecipeForm({
             <p>Add the ingredients and amounts you use.</p>
           </div>
         </div>
-        <input type="hidden" name="ingredients" value={JSON.stringify(ingredients)} />
         <div className="ingredient-editor">
           <div className="ingredient-column-labels" aria-hidden="true">
             <span>Ingredient</span><span>Quantity</span><span>Unit</span><span />
@@ -149,6 +148,7 @@ export default function RecipeForm({
             <div className="ingredient-row" key={`ingredient-${index}`}>
               <input
                 aria-label={`Ingredient ${index + 1}`}
+                name="ingredientName"
                 value={ingredient.name}
                 maxLength={160}
                 onChange={(event) => {
@@ -161,6 +161,7 @@ export default function RecipeForm({
               />
               <input
                 aria-label={`Quantity for ingredient ${index + 1}`}
+                name="ingredientQuantity"
                 value={ingredient.quantity}
                 maxLength={80}
                 onChange={(event) => {
@@ -173,6 +174,7 @@ export default function RecipeForm({
               />
               <input
                 aria-label={`Unit for ingredient ${index + 1}`}
+                name="ingredientUnit"
                 value={ingredient.unit}
                 maxLength={60}
                 onChange={(event) => {
@@ -212,13 +214,13 @@ export default function RecipeForm({
             <p>Put each instruction in the order you’ll follow it.</p>
           </div>
         </div>
-        <input type="hidden" name="instructions" value={JSON.stringify(instructions)} />
         <div className="instruction-editor">
           {instructions.map((step, index) => (
             <div className="instruction-row" key={`instruction-${index}`}>
               <span className="instruction-number">{index + 1}</span>
               <textarea
                 aria-label={`Instruction ${index + 1}`}
+                name="instruction"
                 value={step.instruction}
                 maxLength={4000}
                 onChange={(event) => {
