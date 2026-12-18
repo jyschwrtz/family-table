@@ -291,7 +291,7 @@ export async function saveRecipeAction(
     }
   }
 
-  redirect(`/recipes/${recipeId}`);
+  redirect(`/recipes/${recipeId}${newPhotoPath ? "?notice=photo-saved" : ""}`);
 }
 
 export async function deleteRecipeAction(

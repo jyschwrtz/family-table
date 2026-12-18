@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { saveRecipeAction } from "@/app/recipes/actions";
 import { mealTypes, type HouseholdMemberRow, type RecipeDetails } from "@/lib/recipes/types";
@@ -31,6 +31,16 @@ export default function RecipeForm({
       : [{ instruction: "" }],
   );
   const [state, formAction, pending] = useActionState(saveRecipeAction, {});
+  const [selectedPhoto, setSelectedPhoto] = useState<{ url: string; name: string } | null>(null);
+  const [photoSelectionCleared, setPhotoSelectionCleared] = useState(false);
+  const [currentPhotoError, setCurrentPhotoError] = useState(false);
+  const [selectedPhotoError, setSelectedPhotoError] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!selectedPhoto) return;
+    return () => URL.revokeObjectURL(selectedPhoto.url);
+  }, [selectedPhoto]);
 
   function moveInstruction(index: number, offset: -1 | 1) {
     const target = index + offset;
@@ -46,7 +56,16 @@ export default function RecipeForm({
   }
 
   return (
-    <form className="recipe-form" action={formAction}>
+    <form
+      className="recipe-form"
+      action={formAction}
+      onReset={() => {
+        if (selectedPhoto) {
+          setSelectedPhoto(null);
+          setPhotoSelectionCleared(true);
+        }
+      }}
+    >
       {recipe && <input type="hidden" name="recipeId" value={recipe.id} />}
       <section className="form-section">
         <div className="form-section-heading">
@@ -329,20 +348,64 @@ export default function RecipeForm({
           </label>
           <div className="form-field form-field-wide">
             <span>Recipe photo <small>(JPG, PNG, WebP, or AVIF; up to 8 MB)</small></span>
-            {recipe?.photoUrl && (
+            {recipe?.photoUrl && !selectedPhoto && (
               <div className="current-recipe-photo">
-                <Image
-                  src={recipe.photoUrl}
-                  alt="Current recipe"
-                  width={120}
-                  height={88}
-                  unoptimized
-                />
-                <label className="remove-photo-option">
-                  <input type="checkbox" name="removePhoto" />
-                  Remove current photo
-                </label>
+                {currentPhotoError ? (
+                  <p className="photo-preview-error" role="alert">Couldn’t display the current photo.</p>
+                ) : (
+                  <Image
+                    src={recipe.photoUrl}
+                    alt="Current saved recipe photo"
+                    width={160}
+                    height={110}
+                    unoptimized
+                    onError={() => setCurrentPhotoError(true)}
+                  />
+                )}
+                <div className="recipe-photo-details">
+                  <span>Current saved photo</span>
+                  <label className="remove-photo-option">
+                    <input type="checkbox" name="removePhoto" />
+                    Remove current photo
+                  </label>
+                </div>
               </div>
+            )}
+            {selectedPhoto && (
+              <div className="current-recipe-photo">
+                {selectedPhotoError ? (
+                  <p className="photo-preview-error" role="alert">Couldn’t preview this photo. Try another image.</p>
+                ) : (
+                  <Image
+                    src={selectedPhoto.url}
+                    alt="Selected recipe photo preview"
+                    width={160}
+                    height={110}
+                    unoptimized
+                    onError={() => setSelectedPhotoError(true)}
+                  />
+                )}
+                <div className="recipe-photo-details">
+                  <span>New photo preview</span>
+                  <p role="status">
+                    {selectedPhoto.name} selected. Save the recipe to upload it
+                    {recipe?.photoUrl ? " and replace the current photo" : ""}.
+                  </p>
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => {
+                      if (photoInputRef.current) photoInputRef.current.value = "";
+                      setSelectedPhoto(null);
+                    }}
+                  >
+                    Clear selection
+                  </button>
+                </div>
+              </div>
+            )}
+            {photoSelectionCleared && (
+              <p role="status">The photo selection was cleared. Choose it again before saving.</p>
             )}
             <label className="photo-input">
               <ImagePlus size={18} aria-hidden="true" />
@@ -350,7 +413,17 @@ export default function RecipeForm({
               <input
                 accept="image/jpeg,image/png,image/webp,image/avif"
                 name="photo"
+                ref={photoInputRef}
                 type="file"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  setPhotoSelectionCleared(false);
+                  setSelectedPhotoError(false);
+                  setSelectedPhoto(file ? {
+                    url: URL.createObjectURL(file),
+                    name: file.name,
+                  } : null);
+                }}
               />
             </label>
           </div>

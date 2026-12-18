@@ -22,10 +22,13 @@ function durationLabel(minutes: number | null) {
 
 export default async function RecipeDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ recipeId: string }>;
+  searchParams: Promise<{ notice?: string | string[] }>;
 }) {
   const { recipeId } = await params;
+  const { notice } = await searchParams;
   const { recipe, error, role } = await getRecipeDetails(recipeId);
 
   if (error) {
@@ -48,6 +51,11 @@ export default async function RecipeDetailPage({
       <Link className="back-link" href="/recipes">
         <ArrowLeft size={17} aria-hidden="true" /> All recipes
       </Link>
+      {notice === "photo-saved" && recipe.photoUrl && (
+        <p className="form-feedback is-success" role="status">
+          Photo uploaded and recipe saved.
+        </p>
+      )}
       <div className="recipe-detail-hero">
         {recipe.photoUrl ? (
           <Image
